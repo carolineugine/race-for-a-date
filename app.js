@@ -36,7 +36,8 @@ function showPreferences(){
   submit.textContent='Continue';renderQuestions(requiredQuestions(),preferenceAnswers);focusQuiz();
 }
 document.querySelectorAll('.start').forEach(button=>button.addEventListener('click',()=>{
-  selected=button.dataset.person;preferenceAnswers=[];form.reset();quiz.hidden=false;
+  if (sending) return;
+  selected=button.dataset.person;preferenceAnswers=[];form.reset();quiz.hidden=false;resetSubmission();
   document.querySelector('#message').value='';document.querySelector('#copy-status').textContent='';showPreferences();
 }));
 form.addEventListener('submit',event=>{
@@ -49,9 +50,46 @@ form.addEventListener('submit',event=>{
     submit.textContent='See my race-day intro';focusQuiz();return;
   }
   document.querySelector('#message').value=`Hi ${person.name}! I found your race-day quiz. Here’s a little about me:\n\n`+[...requiredQuestions().map(([q],i)=>`${q}\n${preferenceAnswers[i]}`),...person.questions.map(([q],i)=>`${q}\n${data.get(`q${i}`)}`)].join('\n\n')+'\n\nWant to grab a coffee after the finish line?';
-  form.hidden=true;result.hidden=false;focusQuiz();
+  form.hidden=true;result.hidden=false;configureSubmission();focusQuiz();
 });
 document.querySelector('#edit-preferences').addEventListener('click',showPreferences);
-document.querySelector('#retry').addEventListener('click',()=>{form.hidden=false;result.hidden=true;focusQuiz();});
+document.querySelector('#retry').addEventListener('click',()=>{if(sending)return;resetSubmission();form.hidden=false;result.hidden=true;focusQuiz();});
 document.querySelector('#close').addEventListener('click',()=>{quiz.hidden=true;document.querySelector(`[data-person="${selected}"]`).focus();});
 document.querySelector('#copy').addEventListener('click',async()=>{const message=document.querySelector('#message');try{await navigator.clipboard.writeText(message.value);document.querySelector('#copy-status').textContent='Copied! Nothing has been sent.';}catch{message.focus();message.select();document.querySelector('#copy-status').textContent='Select and copy the introduction above.';}});
+
+let sending = false;
+let submissionId = '';
+let submissionTimer;
+const contactForm = document.querySelector('#contact-form');
+const sendButton = document.querySelector('#send-intro');
+const sendStatus = document.querySelector('#send-status');
+function configured(){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(window.SUBMISSION_URL || '');}
+function configureSubmission(){
+  document.querySelector('#consent-text').textContent=`I agree to share these details with ${profiles[selected].name} and the site organizer so they can contact me.`;
+  sendButton.disabled=!configured();sendButton.textContent=configured()?`Send to ${profiles[selected].name}`:'Submissions opening soon';
+}
+function resetSubmission(){
+  contactForm.reset();submissionId='';clearTimeout(submissionTimer);
+  contactForm.querySelectorAll('input,textarea').forEach(el=>el.disabled=false);
+  sendStatus.textContent=configured()?'Review your answers, then send your introduction.':'The submission connection is being set up. Nothing has been sent.';
+}
+contactForm.addEventListener('submit',event=>{
+  event.preventDefault();if(sending || !configured())return;
+  if(location.origin==='null'){sendStatus.textContent='Please open the website through its web address to submit.';return;}
+  submissionId ||= crypto.randomUUID();sending=true;sendButton.disabled=true;sendStatus.textContent='Sending your introduction…';
+  contactForm.querySelectorAll('input,textarea').forEach(el=>el.disabled=false);
+  const values=Object.fromEntries(new FormData(contactForm));
+  Object.assign(values,{person:selected,christian:preferenceAnswers[0],background:preferenceAnswers[1],answers:document.querySelector('#message').value,requestId:submissionId,origin:location.origin});
+  const post=document.createElement('form');post.method='POST';post.action=window.SUBMISSION_URL;post.target='submission-target';post.hidden=true;
+  for(const [name,value] of Object.entries(values)){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;post.append(input);}
+  document.body.append(post);post.submit();post.remove();
+  contactForm.querySelectorAll('input,textarea').forEach(el=>el.disabled=true);
+  submissionTimer=setTimeout(()=>{sending=false;sendButton.disabled=false;sendButton.textContent='Retry confirmation';sendStatus.textContent='We could not confirm delivery. Your answers are still here. Retry safely without creating a duplicate.';},30000);
+});
+window.addEventListener('message',event=>{
+  if(!/^https:\/\/([a-z0-9-]+[.-])?script\.googleusercontent\.com$/.test(event.origin) && event.origin!=='https://script.google.com')return;
+  const data=event.data;if(!data || data.type!=='race-submission' || data.requestId!==submissionId)return;
+  clearTimeout(submissionTimer);sending=false;
+  if(data.ok===true){sendButton.disabled=true;sendButton.textContent='Introduction sent';sendStatus.textContent=`Saved for ${profiles[selected].name}! Thanks for making the first move.`;}
+  else{sendButton.disabled=false;contactForm.querySelectorAll('input,textarea').forEach(el=>el.disabled=false);sendStatus.textContent='Your introduction could not be saved. Please check your details and try again.';}
+});

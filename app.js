@@ -21,7 +21,12 @@ const form = document.querySelector('#quiz-form');
 const result = document.querySelector('#result');
 const notMatch = document.querySelector('#not-match');
 const submit = form.querySelector('[type="submit"]');
-function focusQuiz(){document.querySelector('#quiz-title').focus();quiz.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+function focusQuiz(){
+  const closing=!notMatch.hidden;
+  document.querySelector('#quiz-title').hidden=closing;
+  document.querySelector('#quiz .draft').hidden=closing;
+  quiz.setAttribute('aria-labelledby',closing?'not-match-title':'quiz-title');
+  document.querySelector(closing?'#not-match-title':'#quiz-title').focus();quiz.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 function requiredQuestions(){return [['Are you a Christian (woman of God)?', ['Yes', 'No']], [`Are you ${profiles[selected].background}?`, ['Yes', 'No']]];}
 function renderQuestions(questions, answers = []) {
   const container=document.querySelector('#questions');container.replaceChildren();

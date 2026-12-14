@@ -35,11 +35,65 @@ function showPreferences(){
   document.querySelector('#quiz-person').textContent=`TEAM ${profiles[selected].name.toUpperCase()} / TWO NON-NEGOTIABLES`;
   submit.textContent='Continue';renderQuestions(requiredQuestions(),preferenceAnswers);focusQuiz();
 }
-document.querySelectorAll('.start').forEach(button=>button.addEventListener('click',()=>{
-  if (sending) return;
-  selected=button.dataset.person;preferenceAnswers=[];form.reset();quiz.hidden=false;resetSubmission();
-  document.querySelector('#message').value='';document.querySelector('#copy-status').textContent='';showPreferences();
+const profileBios = {
+  kiujoy: [
+    'Coffee lover, traveler, and founder of @kapecoffee on the side. Alongside his full-time remote work, Kiujoy is building a coffee venture and making time to see the world.',
+    'His love of travel has taken him all the way to a half marathon in Costa Rica. Next up: his first HYROX, because Sam wanted to sign up. Some friends make dinner plans; these two make race plans.',
+    'Above all, Kiujoy loves the Lord with his life. His mission is to help the boys grow into men of God.'
+  ],
+  sam: [
+    'Sam is an optometrist working in Dayton and living in Columbus. He’s a big Cleveland sports fan, loves the gym, and is currently in his baking phase.',
+    'He signed up for the Chicago Marathon, ran only three times before race day, and still finished in under four hours. Yes, you read that right.',
+    'He signed up for HYROX because it looked fun—and brought Kiujoy along for his first one. Apparently, a marathon wasn’t enough of a plot twist.'
+  ]
+};
+const photoGalleries = {
+  sam: [
+    ['sam-running.jpg', 'Sam running in a road race', 'On the run'],
+    ['sam-city.jpg', 'Sam standing on a city street with a bridge behind him', 'Around the city'],
+    ['sam-coffee.jpg', 'Sam at a coffee shop', 'Coffee break']
+  ],
+  kiujoy: [
+    ['kiujoy-winter.jpg', 'Kiujoy laughing outdoors in a winter coat', 'Winter days'],
+    ['kiujoy-coast.jpg', 'Kiujoy walking along a rocky shore', 'By the water'],
+    ['kiujoy-coffee.jpg', 'Kiujoy outside a coffee shop', 'Coffee stop']
+  ]
+};
+const profileView = document.querySelector('#get-to-know');
+const landingSections = [...document.querySelectorAll('.hero,.ticker,.lineup,.how')];
+function showProfile(){
+  quiz.hidden=true;profileView.hidden=false;
+  landingSections.forEach(section=>section.hidden=true);
+  document.querySelector('#profile-title').focus();window.scrollTo(0,0);
+}
+document.querySelectorAll('.meet').forEach(button=>button.addEventListener('click',()=>{
+  if(sending)return;
+  selected=button.dataset.person;
+  const person=profiles[selected];
+  document.querySelector('#profile-title').textContent=`${person.name} (${selected==='sam'?'30':'29'})`;
+  const photo=document.querySelector('#profile-photo');photo.src=`assets/${selected}.jpg`;photo.alt=`${person.name} smiling at a celebration`;
+  const about=document.querySelector('#profile-about');about.replaceChildren();
+  profileBios[selected].forEach(copy=>{const paragraph=document.createElement('p');paragraph.textContent=copy;about.append(paragraph);});
+  const gallery=document.querySelector('#profile-gallery');gallery.replaceChildren();
+  photoGalleries[selected].forEach(([file,alt,caption])=>{
+    const figure=document.createElement('figure');const image=document.createElement('img');
+    image.src=`assets/${file}`;image.alt=alt;image.loading='lazy';image.width=1120;image.height=1400;
+    const text=document.createElement('figcaption');text.textContent=caption;figure.append(image,text);gallery.append(figure);
+  });
+  const links=document.querySelector('#profile-links');links.replaceChildren(...[...button.closest('.profile').querySelectorAll('.socials a')].map(link=>link.cloneNode(true)));
+  if(selected==='kiujoy'){const coffee=document.createElement('a');coffee.href='https://www.instagram.com/kapecoffee/';coffee.target='_blank';coffee.rel='noopener noreferrer';coffee.textContent='@kapecoffee';links.append(coffee);}
+  document.querySelector('#begin-quiz').textContent=`Take ${person.name}’s quiz`;
+  showProfile();
 }));
+document.querySelector('#back-lineup').addEventListener('click',()=>{
+  profileView.hidden=true;quiz.hidden=true;landingSections.forEach(section=>section.hidden=false);
+  document.querySelector(`.meet[data-person="${selected}"]`).focus();
+});
+document.querySelector('#begin-quiz').addEventListener('click',()=>{
+  if(sending)return;
+  preferenceAnswers=[];form.reset();profileView.hidden=true;quiz.hidden=false;resetSubmission();
+  document.querySelector('#message').value='';document.querySelector('#copy-status').textContent='';showPreferences();
+});
 form.addEventListener('submit',event=>{
   event.preventDefault();const person=profiles[selected];const data=new FormData(form);
   if(stage==='preferences'){
@@ -54,7 +108,7 @@ form.addEventListener('submit',event=>{
 });
 document.querySelector('#edit-preferences').addEventListener('click',showPreferences);
 document.querySelector('#retry').addEventListener('click',()=>{if(sending)return;resetSubmission();form.hidden=false;result.hidden=true;focusQuiz();});
-document.querySelector('#close').addEventListener('click',()=>{quiz.hidden=true;document.querySelector(`[data-person="${selected}"]`).focus();});
+document.querySelector('#close').addEventListener('click',()=>{if(sending)return;showProfile();});
 document.querySelector('#copy').addEventListener('click',async()=>{const message=document.querySelector('#message');try{await navigator.clipboard.writeText(message.value);document.querySelector('#copy-status').textContent='Copied! Nothing has been sent.';}catch{message.focus();message.select();document.querySelector('#copy-status').textContent='Select and copy the introduction above.';}});
 
 let sending = false;

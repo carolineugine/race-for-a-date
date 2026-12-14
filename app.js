@@ -37,7 +37,7 @@ function showPreferences(){
 }
 const profileBios = {
   kiujoy: [
-    'Coffee lover, traveler, and founder of @kapecoffee on the side. Alongside his full-time remote work, Kiujoy is building a coffee venture and making time to see the world.',
+    'Coffee lover, traveler, and founder of @kapecoffee.co on the side. Alongside his full-time remote work, Kiujoy is building a coffee venture and making time to see the world.',
     'His love of travel has taken him all the way to a half marathon in Costa Rica. Next up: his first HYROX, because Sam wanted to sign up. Some friends make dinner plans; these two make race plans.',
     'Above all, Kiujoy loves the Lord with his life. His mission is to help the boys grow into men of God.'
   ],
@@ -81,7 +81,7 @@ document.querySelectorAll('.meet').forEach(button=>button.addEventListener('clic
     const text=document.createElement('figcaption');text.textContent=caption;figure.append(image,text);gallery.append(figure);
   });
   const links=document.querySelector('#profile-links');links.replaceChildren(...[...button.closest('.profile').querySelectorAll('.socials a')].map(link=>link.cloneNode(true)));
-  if(selected==='kiujoy'){const coffee=document.createElement('a');coffee.href='https://www.instagram.com/kapecoffee/';coffee.target='_blank';coffee.rel='noopener noreferrer';coffee.textContent='@kapecoffee';links.append(coffee);}
+  if(selected==='kiujoy'){const coffee=document.createElement('a');coffee.href='https://www.instagram.com/kapecoffee.co/';coffee.target='_blank';coffee.rel='noopener noreferrer';coffee.textContent='@kapecoffee.co';links.append(coffee);}
   document.querySelector('#begin-quiz').textContent=`Take ${person.name}’s quiz`;
   showProfile();
 }));
